@@ -1,0 +1,29 @@
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS related files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build / Temp directories
+dist/
+build/
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Git and Agent specific folders
+# (Only if you don't want to track our internal agent skills/config)
+# .agent/
+# .gemini/
+
+# Project specifics
+*.log
+.env
+.env.local
+.env.*.local
