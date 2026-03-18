@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusOps | Automatización para Productores</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        nexus: {
+                            black: '#020B20',
+                            navy: '#0A2052',
+                            green: '#00D504',
+                            white: '#DCE6ED',
+                            charcoal: '#373D4F'
+                        }
+                    },
+                    backgroundImage: {
+                        'radial-glow': 'radial-gradient(circle at center, rgba(0, 213, 4, 0.15) 0%, rgba(2, 11, 32, 0) 70%)',
+                        'card-glass': 'linear-gradient(145deg, rgba(10, 32, 82, 0.4) 0%, rgba(2, 11, 32, 0.6) 100%)',
+                    },
+                    animation: {
+                        'breathe': 'breathe 8s ease-in-out infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'fade-in-up': 'fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        breathe: {
+                            '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
+                            '50%': { opacity: '0.7', transform: 'scale(1.05)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(40px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #020B20;
+            color: #DCE6ED;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-card {
+            background: linear-gradient(145deg, rgba(10, 32, 82, 0.4) 0%, rgba(2, 11, 32, 0.6) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(220, 230, 237, 0.1);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 0 20px rgba(0, 213, 4, 0.3);
+            border-color: rgba(0, 213, 4, 0.5);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 10px rgba(0, 213, 4, 0.5);
+        }
+
+        /* Scroll Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Ecosystem Accordion */
+        .ecosystem-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+            opacity: 0;
+        }
+
+        .glass-card.expanded .ecosystem-content {
+            max-height: 200px;
+            opacity: 1;
+            margin-top: 1rem;
+        }
+        
+        /* Particle Background */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 213, 4, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(10, 32, 82, 0.3), transparent 25%);
+        }
+
+        /* Dropdown Styles */
+        .dropdown:hover .dropdown-menu {
+            display: block;
+        }
+        .dropdown-menu {
+            display: none;
+        }
+
+        /* Preloader */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            background: #020B20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.8s ease-out, visibility 0.8s;
+        }
+        #preloader.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .preloader-logo {
+            width: 150px;
+            border-radius: 50%;
+            animation: pulse-glow 2s infinite alternate;
+        }
+        @keyframes pulse-glow {
+            from { filter: drop-shadow(0 0 5px rgba(0, 213, 4, 0.2)); transform: scale(0.95); }
+            to { filter: drop-shadow(0 0 20px rgba(0, 213, 4, 0.6)); transform: scale(1.05); }
+        }
+
+        /* Router Classes */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+    </style>
+
+    <!-- chillbot (n8n Chat) -->
+    <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+    <style>
+        :root {
+            --chat--color--primary: #00ff05;
+            --chat--color--secondary: #00ff05;
+            --chat--header--background: #0a2052;
+            --chat--header--color: #ffffff;
+            --chat--toggle--background: #00ff05;
+            --chat--toggle--color: #0a2052;
+            --chat--message--bot--background: #f2f4f8;
+            --chat--message--user--background: #00ff05;
+            --chat--message--user--color: #0a2052;
+        }
+    </style>
+    <script type="module">
+        import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+        
+        createChat({ 
+            webhookUrl: 'https://diezd10-n8n.m3mwdo.easypanel.host/webhook/5a0b4802-735f-4a35-b720-a6fcfc177344/chat' 
+        });
+    </script>
+</head>
+<body class="antialiased selection:bg-nexus-green selection:text-nexus-black">
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <img src="https://blog.nexus0ps.com/wp-content/uploads/2026/03/NexusOps.png" alt="NexusOps" class="preloader-logo">
+    </div>
+
+    <div id="particles"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 transition-all duration-300" id="navbar">
+        <div class="absolute inset-0 bg-nexus-black/80 backdrop-blur-md border-b border-white/5"></div>
+        <div class="max-w-7xl mx-auto px-6 relative">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <a href="#/">
+                        <img src="https://blog.nexus0ps.com/wp-content/uploads/2026/03/Nexus0ps.jpg" alt="NexusOps Logo" class="h-10 rounded-full">
+                    </a>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center gap-8">
+                    <!-- Dropdown Ecosistema -->
+                    <div class="relative dropdown">
+                        <button class="flex items-center gap-1 text-sm font-medium text-nexus-white/80 hover:text-nexus-green transition-colors" data-i18n="nav_ecosystem">
+                            Ecosistema
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        <div class="dropdown-menu absolute left-0 mt-2 w-48 glass-card rounded-lg overflow-hidden shadow-xl">
+                            <a href="https://chillb0x.com" target="_blank" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillb0x</a>
+                            <a href="#/chillbot" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillbot</a>
+                            <a href="#/chillstk" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillSTK</a>
+                            <a href="#/chillcom" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillcom</a>
+                            <a href="#/chillweb" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillWeb</a>
+                            <a href="#/chillrh" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chill-rh</a>
+                            <a href="#/chillred" class="block px-4 py-2 text-xs hover:bg-nexus-green/10 hover:text-nexus-green transition-colors">chillRED</a>
+                        </div>
+                    </div>
+
+                    <a href="#contacto" class="text-sm font-medium text-nexus-white/80 hover:text-nexus-green transition-colors" data-i18n="nav_contact">Contacto</a>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- Language Switcher -->
+                    <div class="flex items-center bg-white/5 border border-white/10 rounded-full p-1">
+                        <button onclick="changeLanguage('es')" id="btn-es" class="px-3 py-1 text-[10px] font-bold rounded-full transition-all bg-nexus-green text-nexus-black">ES</button>
+                        <button onclick="changeLanguage('en')" id="btn-en" class="px-3 py-1 text-[10px] font-bold rounded-full transition-all text-nexus-white/50 hover:text-nexus-white">EN</button>
+                    </div>
+
+                    <!-- CTA -->
+                    <a href="#contacto" class="hidden md:inline-flex items-center justify-center px-6 py-2.5 text-sm font-bold text-nexus-green border border-nexus-green rounded-full hover:bg-nexus-green hover:text-nexus-black transition-all duration-300 shadow-[0_0_15px_rgba(0,213,4,0.2)] hover:shadow-[0_0_25px_rgba(0,213,4,0.5)] outline-none group">
+                        <span data-i18n="nav_cta">Hablar con NexusOps</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform"></i>
+                    </a>
+
+                    <!-- Mobile menu button -->
+                    <button class="md:hidden p-2 text-nexus-white hover:text-nexus-green outline-none">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENT WRAPPER (ROUTER) -->
+    <main id="app">
+        
+        <!-- PAGE: HOME -->
+        <div id="page-home" class="page active">
+            <!-- Hero Section -->
+            <section class="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div class="w-[800px] h-[800px] bg-radial-glow animate-breathe mix-blend-screen"></div>
+                </div>
+
+                <div class="relative z-10 max-w-5xl mx-auto px-6 text-center">
+                    <div class="animate-fade-in-up" style="animation-delay: 0.1s; opacity: 0; fill-mode: forwards;">
+                        <span class="inline-block py-1 px-3 rounded-full bg-nexus-green/10 border border-nexus-green/20 text-nexus-green text-xs font-bold tracking-[0.2em] mb-6 shadow-[0_0_10px_rgba(0,213,4,0.2)] uppercase" data-i18n="hero_pretitle">
+                            INFRAESTRUCTURA INTELIGENTE PARA PRODUCTORES
+                        </span>
+                    </div>
+                    
+                    <h1 class="text-5xl md:text-7xl lg:text-8xl font-heading font-bold leading-tight mb-8 animate-fade-in-up" style="animation-delay: 0.3s; opacity: 0; fill-mode: forwards;">
+                        <span data-i18n="hero_title_1">Escala tu negocio.</span><br/>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-white to-nexus-charcoal" data-i18n="hero_title_2">Nosotros digitalizamos</span><br/>
+                        <span class="text-nexus-green text-glow" data-i18n="hero_title_3">el resto.</span>
+                    </h1>
+                    
+                    <p class="text-lg md:text-xl text-nexus-white/70 max-w-2xl mx-auto mb-16 animate-fade-in-up" style="animation-delay: 0.5s; opacity: 0; fill-mode: forwards;" data-i18n="hero_subtitle">
+                        Sistemas digitales probados que conectan tus ventas, inventarios y logística. Deja de pelear con hojas de cálculo.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto animate-fade-in-up border-t border-white/5 pt-12" style="animation-delay: 0.7s; opacity: 0; fill-mode: forwards;">
+                        <div class="flex flex-col items-center">
+                            <span class="text-4xl font-heading font-bold text-white mb-2 counter" data-target="100" data-suffix="%">0%</span>
+                            <span class="text-sm text-nexus-white/50 uppercase tracking-wider font-medium" data-i18n="metric_1">Sincronizado</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-4xl font-heading font-bold text-white mb-2 counter" data-target="2500" data-prefix="+" data-suffix="">0</span>
+                            <span class="text-sm text-nexus-white/50 uppercase tracking-wider font-medium" data-i18n="metric_2">Clientes Activos</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-4xl font-heading font-bold text-white mb-2 counter" data-target="40" data-prefix="+" data-suffix="h">0h</span>
+                            <span class="text-sm text-nexus-white/50 uppercase tracking-wider font-medium" data-i18n="metric_3">Ahorradas / Sem</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Talent Section -->
+            <section id="solucion" class="py-24 relative z-10">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <div class="text-center max-w-3xl mx-auto mb-20">
+                        <h2 class="text-3xl md:text-5xl font-heading font-bold mb-6">
+                            <span data-i18n="talent_title">Tu Talento es</span> <span class="text-nexus-green" data-i18n="talent_highlight">Fabricar</span>
+                        </h2>
+                        <p class="text-lg text-nexus-white/70" data-i18n="talent_desc">
+                            No pelees con hojas de cálculo. En NexusOps implementamos "Micro-Startups" listas para inyectar velocidad a tu operación hoy mismo.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                        <div class="hidden md:block absolute top-1/2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-nexus-green/30 to-transparent -translate-y-1/2 z-0"></div>
+
+                        <div class="glass-card rounded-2xl p-8 text-center relative z-10 group">
+                            <div class="w-16 h-16 mx-auto bg-nexus-black rounded-xl border border-nexus-green/30 flex items-center justify-center mb-6 transition-all">
+                                <i data-lucide="settings" class="w-8 h-8 text-nexus-green"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3" data-i18n="talent_cat_1_title">Automatización</h3>
+                            <p class="text-nexus-white/60 text-sm leading-relaxed" data-i18n="talent_cat_1_desc">Conectamos tus procesos manuales en flujos digitales consistentes y precisos.</p>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-8 text-center relative z-10 group mt-0 md:mt-12">
+                            <div class="w-16 h-16 mx-auto bg-nexus-black rounded-xl border border-nexus-green/30 flex items-center justify-center mb-6 transition-all">
+                                <i data-lucide="database" class="w-8 h-8 text-nexus-green"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3" data-i18n="talent_cat_2_title">Inteligencia de Datos</h3>
+                            <p class="text-nexus-white/60 text-sm leading-relaxed" data-i18n="talent_cat_2_desc">Centralizamos tu información para decisiones basadas en datos en tiempo real.</p>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-8 text-center relative z-10 group">
+                            <div class="w-16 h-16 mx-auto bg-nexus-black rounded-xl border border-nexus-green/30 flex items-center justify-center mb-6 transition-all">
+                                <i data-lucide="rocket" class="w-8 h-8 text-nexus-green"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3" data-i18n="talent_cat_3_title">Escalabilidad</h3>
+                            <p class="text-nexus-white/60 text-sm leading-relaxed" data-i18n="talent_cat_3_desc">Tu logística e inventario listos para despachar sin cuellos de botella.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ecosystem Section -->
+            <section id="ecosistema" class="py-24 bg-nexus-navy/20 relative z-10">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl md:text-5xl font-heading font-bold mb-4" data-i18n="eco_title">Ecosistema Modular</h2>
+                        <p class="text-nexus-white/60" data-i18n="eco_desc">Haz clic en cada módulo para descubrir cómo acelera tu negocio.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        
+                        <!-- chillb0x -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer group" onclick="window.open('https://chillb0x.com', '_blank')">
+                            <div class="flex items-center gap-4">
+                                <div class="relative w-12 h-12 flex items-center justify-center">
+                                    <img src="https://blog.nexus0ps.com/wp-content/uploads/2026/03/chillb0x-4_preview_rev_1.png" alt="chillb0x" class="w-10 h-10 object-contain">
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillb0x</h3>
+                                <i data-lucide="external-link" class="w-4 h-4 ml-auto text-nexus-white/40 group-hover:text-nexus-green transition-colors"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillbox_desc">
+                                Logística Sin Fronteras. Tu propio departamento de envíos optimizado con las mejores tarifas globales.
+                            </p>
+                        </div>
+
+                        <!-- chillbot -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillbot'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="bot" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillbot</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillbot_desc">
+                                Tu Recepcionista de IA 24/7. Responde dudas y atiende por WhatsApp usando RAG avanzado.
+                            </p>
+                        </div>
+
+                        <!-- chillSTK -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillstk'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="bar-chart-3" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillSTK</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillstk_desc">
+                                El Pulso de tu Inventario. Conoce en tiempo real qué materiales necesitas sincronizados automáticamente.
+                            </p>
+                        </div>
+
+                        <!-- chillcom -->
+                         <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillcom'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="megaphone" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillcom</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillcom_desc">
+                                Acelerador Comercial. Campañas de correo, newsletters y seguimiento inteligente de ventas.
+                            </p>
+                        </div>
+
+                        <!-- chillWeb -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillweb'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="monitor" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillWeb</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillweb_desc">
+                                Tu Fábrica en Línea. Landing pages web a medida, optimizadas para conversión.
+                            </p>
+                        </div>
+
+                        <!-- chill-rh -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillrh'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="users" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chill-rh</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillrh_desc">
+                                Asistente de reclutamiento 24/7. Automatiza la recepción y evaluación de CVs.
+                            </p>
+                        </div>
+
+                        <!-- chillRED -->
+                        <div class="glass-card rounded-xl p-6 cursor-pointer" onclick="location.hash='#/chillred'">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-nexus-black rounded-lg border border-nexus-green/20">
+                                    <i data-lucide="share-2" class="w-6 h-6 text-nexus-green"></i>
+                                </div>
+                                <h3 class="text-xl font-bold tracking-wide">chillRED</h3>
+                                <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-nexus-white/40"></i>
+                            </div>
+                            <p class="text-nexus-white/70 text-sm leading-relaxed mt-4 pt-4 border-t border-white/10" data-i18n="eco_chillred_desc">
+                                Generación de contenido automático para redes. Tu fábrica nunca deja de ser relevante.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILLBOT -->
+        <div id="page-chillbot" class="page">
+            <header class="pt-40 pb-24 relative overflow-hidden text-center">
+                <div class="max-w-5xl mx-auto px-6 reveal">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="bot_tag">
+                        IA Conversacional Avanzada
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold leading-tight mb-8">
+                        <span data-i18n="bot_ti1">Tu recepcionista de IA 24/7 para </span><span class="text-nexus-green" data-i18n="bot_ti2">WhatsApp, Web y Telegram</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="bot_desc">
+                        Atiende a tus clientes al instante, resuelve dudas técnicas y libera a tu equipo de tareas repetitivas.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-4xl mx-auto px-6 reveal">
+                    <div class="glass-card p-10 rounded-3xl border-l-4 border-l-nexus-green italic text-nexus-white/80" data-i18n="bot_quote">
+                        "En una manufactura, cada minuto cuenta. Tus clientes necesitan respuestas rápidas sobre especificaciones técnicas, disponibilidad o precios. Pero tu equipo está ocupado produciendo, no pegada al teléfono."
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold text-center mb-16 uppercase" data-i18n="bot_how">¿Cómo funciona?</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="upload-cloud" class="w-8 h-8 text-nexus-green mb-6"></i>
+                            <h3 class="font-bold mb-2" data-i18n="bot_f1t">Conecta fuentes</h3>
+                            <p class="text-sm text-nexus-white/60" data-i18n="bot_f1d">PDFs, Excel o Google Docs. Procesados mediante RAG avanzado.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="message-square" class="w-8 h-8 text-nexus-green mb-6"></i>
+                            <h3 class="font-bold mb-2" data-i18n="bot_f2t">Elige canales</h3>
+                            <p class="text-sm text-nexus-white/60" data-i18n="bot_f2d">WhatsApp, Telegram o Widget Web.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="clock" class="w-8 h-8 text-nexus-green mb-6"></i>
+                            <h3 class="font-bold mb-2" data-i18n="bot_f3t">Atiende 24/7</h3>
+                            <p class="text-sm text-nexus-white/60" data-i18n="bot_f3d">Sin esperas, sin errores humanos.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="refresh-cw" class="w-8 h-8 text-nexus-green mb-6"></i>
+                            <h3 class="font-bold mb-2" data-i18n="bot_f4t">Aprende</h3>
+                            <p class="text-sm text-nexus-white/60" data-i18n="bot_f4d">Memoria de contexto total.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILLSTK -->
+        <div id="page-chillstk" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-5xl mx-auto px-6">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="stk_tag">
+                        Control de Inventario Conversacional
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold mb-8">
+                        <span data-i18n="stk_ti1">El Pulso de tu Inventario en </span><span class="text-nexus-green" data-i18n="stk_ti2">Tiempo Real</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="stk_desc">
+                        Deja de contar piezas manualmente y empieza a tomar decisiones con datos precisos.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-6xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold mb-12 text-center uppercase tracking-widest" data-i18n="stk_how">El Desafío</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="stk_c1t">Notas perdidas</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="stk_c1d">Ventas en ferias que nunca se registran.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="stk_c2t">Stock fantasmas</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="stk_c2d">Crees que tienes material, pero ya se vendió.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="stk_c3t">Cierres lentos</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="stk_c3d">Conciliar ventas te roba horas.</p>
+                        </div>
+                    </div>
+                    <div class="mt-8 p-8 glass-card rounded-2xl text-center text-lg italic border-l-4 border-l-nexus-green" data-i18n="stk_quote">
+                        "chillSTK es tu asistente 24/7. Tus vendedores solo hablan, tú ves los resultados."
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl text-center font-bold mb-16 uppercase" data-i18n="stk_h2">Lo que hace por ti</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="activity" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="stk_f1t">Real-Time</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="stk_f1d">Sincronización instantánea de cada venta.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="layers" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="stk_f2t">Trazabilidad</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="stk_f2d">Control total por lotes y caducidad.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="box" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="stk_f3t">BOM</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="stk_f3d">Gestión de recetas y materia prima.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="pie-chart" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="stk_f4t">Cierres</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="stk_f4d">Cierre de caja automático diario.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILLCOM -->
+        <div id="page-chillcom" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-5xl mx-auto px-6">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="com_tag">
+                        Acelerador Comercial
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold mb-8">
+                        <span data-i18n="com_ti1">Campañas de correo, newsletters y </span><span class="text-nexus-green" data-i18n="com_ti2">seguimiento inteligente</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="com_desc">
+                        chillcom es tu asistente comercial 24/7. Automatiza desde la prospección hasta el cierre, integrado con tu inventario.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-6xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold mb-12 text-center uppercase tracking-widest" data-i18n="com_how">El Desafío Comercial en Manufactura</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="com_c1t">Leads que se enfrían</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="com_c1d">Prospectan, pero pocos cierran por falta de constancia.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="com_c2t">Seguimiento irregular</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="com_c2d">Cada vendedor usa su propio método.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="com_c3t">Propuestas lentas</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="com_c3d">Cotizaciones manuales, copy-paste y errores de formato.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="com_c4t">Desconexión operativa</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="com_c4d">El comercial no sabe qué hay en inventario al prometer.</p>
+                        </div>
+                    </div>
+                    <div class="mt-8 p-8 glass-card rounded-2xl text-center text-lg italic border-l-4 border-l-nexus-green" data-i18n="com_quote">
+                        "El resultado: oportunidades perdidas y ciclos de venta larguísimos."
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl text-center font-bold mb-16 uppercase" data-i18n="com_h2">Lo que hace por ti</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="user-plus" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="com_f1t">Lead Gen AI</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="com_f1d">Genera correos hiperpersonalizados sin usar plantillas aburridas.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="mail" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="com_f2t">Warm-up & Tracking</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="com_f2d">Newsletters automáticos con seguimiento de aperturas y clics en vivo.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="file-check" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="com_f3t">Cotizador IA</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="com_f3d">Toma datos del prospecto, los rellena en Slides automáticamente y los guarda en Drive.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILLWEB -->
+        <div id="page-chillweb" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-5xl mx-auto px-6">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="web_tag">
+                        Tu Fábrica en Línea
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold mb-8">
+                        <span data-i18n="web_ti1">Landing pages web a medida, </span><span class="text-nexus-green" data-i18n="web_ti2">listas en 24h</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="web_desc">
+                        Hechas específicamente para manufactureros que necesitan vender online sin complicaciones.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-6xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold mb-12 text-center uppercase tracking-widest" data-i18n="web_how">El Problema de no tener web</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center max-w-4xl mx-auto">
+                        <div class="p-8 border border-white/5 bg-white/5 rounded-2xl">
+                            <i data-lucide="search-x" class="w-10 h-10 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-lg mb-2" data-i18n="web_c1t">Invisibilidad Digital</p>
+                            <p class="text-sm text-nexus-white/60" data-i18n="web_c1d">Cuesta trabajo que te encuentren clientes nuevos. Tus productos no se ven como merecen.</p>
+                        </div>
+                        <div class="p-8 border border-white/5 bg-white/5 rounded-2xl">
+                            <i data-lucide="message-square" class="w-10 h-10 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-lg mb-2" data-i18n="web_c2t">Desgaste Manual</p>
+                            <p class="text-sm text-nexus-white/60" data-i18n="web_c2d">Compartes precios por WhatsApp uno por uno, respondiendo siempre horario, mapa y catálogo.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl text-center font-bold mb-16 uppercase" data-i18n="web_h2">Lo que Incluye tu Landing</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="smartphone" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="web_f1t">Respuesta Móvil</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="web_f1d">Visión perfecta porque el 90% navega por celular.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="send" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="web_f2t">WhatsApp Directo</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="web_f2d">Botón integrado en productos para consulta rápida.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="image" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="web_f3t">Galería de Catálogo</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="web_f3d">Hasta 12 fotografías hermosamente presentadas con AI Copys.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="map-pin" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="web_f4t">Alta Rápida</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="web_f4d">Ubicación, horario y registro opcional en Google en 48 hrs.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILL-RH -->
+        <div id="page-chillrh" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-5xl mx-auto px-6">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="rh_tag">
+                        Asistente de Reclutamiento 24/7
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold mb-8">
+                        <span data-i18n="rh_ti1">Automatiza la validación de </span><span class="text-nexus-green" data-i18n="rh_ti2">Candidatos</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="rh_desc">
+                        Todo en minutos, no en semanas. Un filtro inteligente que solo te muestra a quienes cumplen.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-6xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold mb-12 text-center uppercase tracking-widest" data-i18n="rh_how">Ejemplos en Manufactura</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="rh_c1t">Taller Metalmecánico</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="rh_c1d">Recibe 30 solicitudes. La IA filtra los 5 con certificación comprobable en TIG.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="rh_c2t">Fábrica de Muebles</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="rh_c2d">Busca carpinteros. Filtra si detecta palabras clave como "lacado" o "barniz" en la experiencia.</p>
+                        </div>
+                        <div class="p-6 border border-white/5 bg-white/5 rounded-xl">
+                            <p class="font-bold text-nexus-green mb-2" data-i18n="rh_c3t">Sector Alimentario</p>
+                            <p class="text-xs text-nexus-white/50" data-i18n="rh_c3d">Descarta si no detecta historial en manejo de Buenas Prácticas de Manufactura.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl text-center font-bold mb-16 uppercase" data-i18n="rh_h2">Lo que hace por ti</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="file-spreadsheet" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="rh_f1t">Extracción de RFQ AI</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="rh_f1d">Extrae datos, experiencia y habilidades desde los PDFs enviados por WhatsApp o web.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="check-circle" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="rh_f2t">Validación JD</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="rh_f2d">Compara con el perfil cruzando requisitos con información y califica de 1 a 10.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="hard-drive" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="rh_f3t">Almacenamiento Sheets</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="rh_f3d">Todos los tabuladores evaluados listos para revisar en Google Sheets y Drive en tiempo real.</p>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <i data-lucide="message-circle" class="w-8 h-8 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-sm" data-i18n="rh_f4t">Notificación Candidate</p>
+                            <p class="text-xs text-nexus-white/50 mt-2" data-i18n="rh_f4d">Mensajes automáticos en WhatsApp agradeciendo su perfil o informando sobre el status.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: CHILLRED -->
+        <div id="page-chillred" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-5xl mx-auto px-6">
+                    <div class="inline-block py-1 px-4 rounded-full bg-nexus-green/10 border border-nexus-green/30 text-nexus-green text-xs font-bold mb-6 tracking-widest uppercase" data-i18n="red_tag">
+                        Generación de Contenido IA
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-heading font-bold mb-8">
+                        <span data-i18n="red_ti1">Tu fábrica nunca deja de ser </span><span class="text-nexus-green" data-i18n="red_ti2">relevante</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-nexus-white/70 max-w-3xl mx-auto mb-10" data-i18n="red_desc">
+                        chillRED es tu asistente de contenido 24/7. Genera publicaciones listas para redes sociales sobre la marcha y publica de forma inteligente.
+                    </p>
+                </div>
+            </header>
+
+            <section class="py-24 bg-nexus-navy/10">
+                <div class="max-w-6xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl font-heading font-bold mb-12 text-center uppercase tracking-widest" data-i18n="red_how">El Desafío en Redes de un Productor</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center max-w-4xl mx-auto">
+                        <div class="p-8 border border-white/5 bg-white/5 rounded-2xl">
+                            <i data-lucide="hourglass" class="w-10 h-10 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-lg mb-2" data-i18n="red_c1t">Pérdida de Tiempo</p>
+                            <p class="text-sm text-nexus-white/60" data-i18n="red_c1d">Publicar en redes te quita horas valiosas de la fábrica y al final se deja de hacer.</p>
+                        </div>
+                        <div class="p-8 border border-white/5 bg-white/5 rounded-2xl">
+                            <i data-lucide="pen-tool" class="w-10 h-10 text-nexus-green mx-auto mb-4"></i>
+                            <p class="font-bold text-lg mb-2" data-i18n="red_c2t">Calidad Inconsistente</p>
+                            <p class="text-sm text-nexus-white/60" data-i18n="red_c2d">Las fotos desde dispositivos móviles sin copy persuasivo o hashtags no ganan la tracción debida en Facebook o IG.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-24">
+                <div class="max-w-7xl mx-auto px-6 reveal">
+                    <h2 class="text-3xl text-center font-bold mb-16 uppercase" data-i18n="red_h2">Lo que hace por ti</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="compass" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="red_f1t">Investigación Activa</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="red_f1d">Obtiene información en tiempo real desde la web sobre cada tema solicitado antes de formular publicaciones.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="layout-template" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="red_f2t">Copys Inteligentes</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="red_f2d">Genera 4 diferentes tipos de variantes con llamados a la acción, títulos cautivadores y emojis correspondientes.</p>
+                        </div>
+                        <div class="glass-card p-8 rounded-2xl">
+                            <i data-lucide="share" class="w-8 h-8 text-nexus-green mb-4"></i>
+                            <h4 class="font-bold" data-i18n="red_f3t">Publicación Asistida</h4>
+                            <p class="text-xs text-nexus-white/60" data-i18n="red_f3d">Manda por correo los post listos. Al dar 'Aprobar' el sistema publica el contenido automáticamente en Instagram o Facebook.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE: PRIVACIDAD -->
+        <div id="page-privacidad" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-4xl mx-auto px-6">
+                    <h1 class="text-4xl md:text-5xl font-heading font-bold mb-8 text-nexus-green" data-i18n="footer_privacy">Política de Privacidad</h1>
+                    <div class="text-left text-nexus-white/70 space-y-6 text-sm md:text-base glass-card p-8 rounded-2xl">
+                        <h3 class="font-bold text-white text-xl">1. Información que recopilamos</h3>
+                        <p>NexusOps (y nuestras herramientas y soluciones modulares) recopila información para ofrecer un mejor servicio corporativo. Esto incluye datos de contacto y correos que ingresas al agendar en nuestras landing pages o usar nuestros widgets.</p>
+                        <h3 class="font-bold text-white text-xl">2. Uso de los datos y Almacenamiento</h3>
+                        <p>Los datos se emplean estrictamente para el análisis, integración modular de servicios y seguimientos que contratas con nosotros. Se protegen centralizadamente gracias a Google Cloud y plataformas de seguridad como n8n y Supabase.</p>
+                        <h3 class="font-bold text-white text-xl">3. Enlaces a Terceros</h3>
+                        <p>Nuestra sección de ecosistema y algunos módulos se entrelazan con nuestro panel en chillb0x.com (Logística Mágica y envíos automatizados). El uso de dicho sitio web se rige por su propia Política de Privacidad.</p>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+        <!-- PAGE: TERMINOS -->
+        <div id="page-terminos" class="page">
+            <header class="pt-40 pb-24 text-center reveal">
+                <div class="max-w-4xl mx-auto px-6">
+                    <h1 class="text-4xl md:text-5xl font-heading font-bold mb-8 text-nexus-green" data-i18n="footer_terms">Términos y Condiciones</h1>
+                    <div class="text-left text-nexus-white/70 space-y-6 text-sm md:text-base glass-card p-8 rounded-2xl">
+                        <h3 class="font-bold text-white text-xl">1. Aceptación</h3>
+                        <p>Al acceder a nuestro software de integración NexusOps, utilizar nuestro dashboard y micro-startups, aceptas adherirte a estas condiciones operativas.</p>
+                        <h3 class="font-bold text-white text-xl">2. Licencia de Uso</h3>
+                        <p>Te otorgamos una licencia no exclusiva para emplear nuestras herramientas de automatización, tabuladores y widgets RAG en los sitios web especificados. Queda totalmente prohibida la reventa de nuestra tecnología.</p>
+                        <h3 class="font-bold text-white text-xl">3. Disponibilidad</h3>
+                        <p>Trabajamos 24/7 apoyados en infraestructura escalable, asegurando el acceso. Los mantenimientos programados serán notificados siempre a tus administradores.</p>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+    </main>
+
+    <!-- Bottom CTA (Shared) -->
+    <section id="contacto" class="py-32 relative z-10 overflow-hidden">
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div class="w-[600px] h-[600px] bg-radial-glow opacity-50 mix-blend-screen"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6 text-center reveal relative">
+            <div class="w-24 h-24 mx-auto mb-10 relative animate-float">
+                <div class="absolute inset-0 rounded-full bg-nexus-green blur-md opacity-50"></div>
+                <div class="absolute inset-2 rounded-full bg-nexus-black border border-nexus-green/50 flex items-center justify-center">
+                    <i data-lucide="zap" class="w-8 h-8 text-nexus-green"></i>
+                </div>
+            </div>
+            <h2 class="text-4xl md:text-6xl font-heading font-bold mb-8">
+                <span data-i18n="bottom_cta_title">La automatización es el</span> <span class="text-nexus-green" data-i18n="bottom_cta_highlight">nuevo estándar.</span>
+            </h2>
+            <a href="https://diezd10-n8n.m3mwdo.easypanel.host/form/ad69652e-3313-4c75-82b0-56ed05e14548" target="_blank" class="inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-nexus-black bg-nexus-green rounded-full hover:bg-nexus-green/90 transition-all duration-300 shadow-[0_0_20px_rgba(0,213,4,0.4)] transform hover:-translate-y-1 group">
+                <span data-i18n="bottom_cta_btn">Agendar Diagnóstico Gratuito</span>
+                <i data-lucide="calendar" class="w-5 h-5 ml-2 group-hover:scale-110 transition-transform"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-16 bg-nexus-black relative z-10">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+            <!-- Col 1: Logo & Info -->
+            <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                <img src="https://blog.nexus0ps.com/wp-content/uploads/2026/03/Nexus0ps.jpg" alt="NexusOps Logo" class="h-12 rounded-full mb-6">
+                <p class="text-nexus-white/60 text-sm" data-i18n="footer_desc">Digitalización inteligente para manufactureros que quieren crecer sin perder el control.</p>
+            </div>
+            <!-- Col 2: Navigation -->
+            <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                <h4 class="text-white font-bold mb-6" data-i18n="footer_links">Enlaces de la Web</h4>
+                <div class="flex flex-col gap-3 text-sm text-nexus-white/60">
+                    <a href="#/ecosistema" class="hover:text-nexus-green transition-colors" data-i18n="nav_ecosystem">Ecosistema</a>
+                    <a href="#contacto" class="hover:text-nexus-green transition-colors" data-i18n="nav_contact">Contacto</a>
+                </div>
+            </div>
+            <!-- Col 3: Legal & Social -->
+            <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                <h4 class="text-white font-bold mb-6" data-i18n="footer_legal">Legal</h4>
+                <div class="flex flex-col gap-3 text-sm text-nexus-white/60 mb-6">
+                    <a href="#/privacidad" class="hover:text-nexus-green transition-colors" data-i18n="footer_privacy">Política de Privacidad</a>
+                    <a href="#/terminos" class="hover:text-nexus-green transition-colors" data-i18n="footer_terms">Términos y Condiciones</a>
+                </div>
+                <div class="flex gap-4 opacity-50 text-white justify-center items-center">
+                    <i data-lucide="linkedin" class="w-5 h-5 hover:text-nexus-green transition-colors cursor-pointer"></i>
+                    <a href="#" class="hover:text-nexus-green transition-colors cursor-pointer flex items-center justify-center">
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-6 pt-8 border-t border-white/5 text-center text-nexus-white/50 text-xs">
+            <span data-i18n="footer_rights">Todos los derechos reservados a nexus0ps 2026</span>
+        </div>
+    </footer>
+
+    <!-- Translations & Router -->
+    <script>
+        const translations = {
+            es: {
+                nav_ecosystem: "Ecosistema", nav_diagnosis: "Diagnóstico", nav_contact: "Contacto", nav_cta: "Hablar con NexusOps",
+                hero_pretitle: "INFRAESTRUCTURA INTELIGENTE PARA PRODUCTORES", hero_title_1: "Escala tu negocio.", hero_title_2: "Nosotros digitalizamos", hero_title_3: "el resto.", hero_subtitle: "Sistemas digitales probados que conectan tus ventas, inventarios y logística.",
+                metric_1: "Sincronizado", metric_2: "Clientes Activos", metric_3: "Ahorradas / Sem",
+                talent_title: "Tu Talento es", talent_highlight: "Fabricar", talent_desc: "Implementamos 'Micro-Startups' listas para inyectar velocidad a tu operación.",
+                eco_title: "Ecosistema Modular", eco_desc: "Haz clic en cada módulo para descubrir más.",
+                eco_chillbox_desc: "Logística Sin Fronteras. Tu departamento de envíos optimizado.",
+                eco_chillbot_desc: "Recepcionista de IA 24/7. WhatsApp con RAG avanzado.",
+                eco_chillstk_desc: "El Pulso de tu Inventario. Sincronización automática de materiales.",
+                eco_chillcom_desc: "Acelerador Comercial. Campañas de correo, newsletters y seguimiento inteligente de ventas.",
+                eco_chillweb_desc: "Tu Fábrica en Línea. Landing pages web a medida, optimizadas para conversión.",
+                eco_chillrh_desc: "Asistente de reclutamiento 24/7. Automatiza la recepción y evaluación de CVs.",
+                eco_chillred_desc: "Generación de contenido automático para redes. Tu fábrica nunca deja de ser relevante.",
+                bottom_cta_title: "La automatización es el", bottom_cta_highlight: "nuevo estándar.",
+                bottom_cta_btn: "Agendar Diagnóstico Gratuito", footer_rights: "Todos los derechos reservados a nexus0ps 2026.",
+                footer_desc: "Digitalización inteligente para manufactureros que quieren crecer sin perder el control.",
+                footer_links: "Enlaces de la Web", footer_legal: "Legal", footer_privacy: "Política de Privacidad", footer_terms: "Términos y Condiciones",
+                
+                bot_tag: "IA Conversacional Avanzada", bot_ti1: "Tu recepcionista de IA 24/7 para ", bot_ti2: "WhatsApp, Web y Telegram", bot_desc: "Atiende a tus clientes al instante, resuelve dudas técnicas y libera a tu equipo de tareas repetitivas.",
+                bot_quote: "\"En una manufactura, cada minuto cuenta. Tus clientes necesitan respuestas rápidas sobre especificaciones técnicas, disponibilidad o precios. Pero tu equipo está ocupado produciendo, no pegada al teléfono.\"",
+                bot_how: "¿Cómo funciona?", 
+                bot_f1t: "Conecta fuentes", bot_f1d: "PDFs, Excel o Google Docs. Procesados mediante RAG avanzado.",
+                bot_f2t: "Elige canales", bot_f2d: "WhatsApp, Telegram o Widget Web.",
+                bot_f3t: "Atiende 24/7", bot_f3d: "Sin esperas, sin errores humanos.",
+                bot_f4t: "Aprende", bot_f4d: "Memoria de contexto total.",
+                stk_tag: "Control de Inventario Conversacional", stk_ti1: "El Pulso de tu Inventario en ", stk_ti2: "Tiempo Real", stk_desc: "Deja de contar piezas manualmente y empieza a tomar decisiones con datos precisos.",
+                stk_how: "El Desafío",
+                stk_c1t: "Notas perdidas", stk_c1d: "Ventas en ferias que nunca se registran.",
+                stk_c2t: "Stock fantasmas", stk_c2d: "Crees que tienes material, pero ya se vendió.",
+                stk_c3t: "Cierres lentos", stk_c3d: "Conciliar ventas te roba horas.",
+                stk_quote: "\"chillSTK es tu asistente 24/7. Tus vendedores solo hablan, tú ves los resultados.\"",
+                stk_h2: "Lo que hace por ti",
+                stk_f1t: "Real-Time", stk_f1d: "Sincronización instantánea de cada venta.",
+                stk_f2t: "Trazabilidad", stk_f2d: "Control total por lotes y caducidad.",
+                stk_f3t: "BOM", stk_f3d: "Gestión de recetas y materia prima.",
+                stk_f4t: "Cierres", stk_f4d: "Cierre de caja automático diario.",
+                com_tag: "Acelerador Comercial", com_ti1: "Campañas de correo, newsletters y ", com_ti2: "seguimiento inteligente", com_desc: "chillcom es tu asistente comercial 24/7. Automatiza desde la prospección, integrado con tu inventario.",
+                com_how: "El Desafío Comercial en Manufactura",
+                com_c1t: "Leads que se enfrían", com_c1d: "Prospectan, pero pocos cierran por falta de constancia.",
+                com_c2t: "Seguimiento irregular", com_c2d: "Cada vendedor usa su propio método.",
+                com_c3t: "Propuestas lentas", com_c3d: "Cotizaciones manuales, copy-paste y errores.",
+                com_c4t: "Desconexión operativa", com_c4d: "El comercial no sabe qué hay en stock.",
+                com_quote: "\"El resultado: oportunidades perdidas y ciclos de venta larguísimos.\"",
+                com_h2: "Lo que hace por ti",
+                com_f1t: "Lead Gen AI", com_f1d: "Genera correos personalizados sin plantillas aburridas.",
+                com_f2t: "Warm-up & Tracking", com_f2d: "Newsletters automáticos con seguimiento en vivo.",
+                com_f3t: "Cotizador IA", com_f3d: "Rellena en Slides automáticamente y guarda en Drive.",
+                web_tag: "Tu Fábrica en Línea", web_ti1: "Landing pages web a medida, ", web_ti2: "listas en 24h", web_desc: "Hechas específicamente para manufactureros que necesitan vender online sin complicaciones.",
+                web_how: "El Problema de no tener web",
+                web_c1t: "Invisibilidad Digital", web_c1d: "Cuesta trabajo que te encuentren clientes nuevos.",
+                web_c2t: "Desgaste Manual", web_c2d: "Compartes precios por WhatsApp uno por uno.",
+                web_h2: "Lo que Incluye tu Landing",
+                web_f1t: "Respuesta Móvil", web_f1d: "Visión perfecta porque el 90% navega por celular.",
+                web_f2t: "WhatsApp Directo", web_f2d: "Botón integrado en productos para consulta rápida.",
+                web_f3t: "Galería de Catálogo", web_f3d: "Hasta 12 fotografías hermosamente presentadas.",
+                web_f4t: "Alta Rápida", web_f4d: "Ubicación y Google en 48 hrs.",
+                rh_tag: "Asistente de Reclutamiento 24/7", rh_ti1: "Automatiza la validación de ", rh_ti2: "Candidatos", rh_desc: "Todo en minutos, no en semanas. Un filtro inteligente que solo te muestra a quienes cumplen.",
+                rh_how: "Ejemplos en Manufactura",
+                rh_c1t: "Metalmecánico", rh_c1d: "Recibe 30 solicitudes. Filtra los 5 con certificación TIG.",
+                rh_c2t: "Fábrica de Muebles", rh_c2d: "Filtra si detecta palabras clave como 'lacado'.",
+                rh_c3t: "Sector Alimentario", rh_c3d: "Descarta si no detecta historial en BPM.",
+                rh_h2: "Lo que hace por ti",
+                rh_f1t: "Extracción AI", rh_f1d: "Extrae datos y habilidades desde los PDFs enviados.",
+                rh_f2t: "Validación JD", rh_f2d: "Compara con el perfil cruzando requisitos con información.",
+                rh_f3t: "Sheets", rh_f3d: "Todos los tabuladores evaluados listos en Google Sheets.",
+                rh_f4t: "Notificación", rh_f4d: "Mensajes automáticos en WhatsApp de status.",
+                red_tag: "Generación de Contenido IA", red_ti1: "Tu fábrica nunca deja de ser ", red_ti2: "relevante", red_desc: "chillRED es tu asistente de contenido 24/7. Genera publicaciones listas para redes sociales sobre la marcha.",
+                red_how: "El Desafío en Redes",
+                red_c1t: "Pérdida de Tiempo", red_c1d: "Publicar en redes te quita horas valiosas de la fábrica.",
+                red_c2t: "Calidad Inconsistente", red_c2d: "Falta de copy persuasivo que disminuye tracción.",
+                red_h2: "Lo que hace por ti",
+                red_f1t: "Investigación Activa", red_f1d: "Obtiene información en tiempo real desde la web.",
+                red_f2t: "Copys Inteligentes", red_f2d: "Genera 4 variantes con CTAs efectivos.",
+                red_f3t: "Publicación Asistida", red_f3d: "Tú apruebas, el sistema publica el contenido automáticamente."
+            },
+            en: {
+                nav_ecosystem: "Ecosystem", nav_diagnosis: "Diagnosis", nav_contact: "Contact", nav_cta: "Talk to NexusOps",
+                hero_pretitle: "INTELLIGENT INFRASTRUCTURE FOR PRODUCERS", hero_title_1: "Scale your business.", hero_title_2: "We digitize", hero_title_3: "the rest.", hero_subtitle: "Proven digital systems that connect your sales, inventory, and logistics.",
+                metric_1: "Synced", metric_2: "Active Clients", metric_3: "Hours saved / Wk",
+                talent_title: "Your Talent is", talent_highlight: "Manufacturing", talent_desc: "We implement 'Micro-Startups' ready to speed up your operations.",
+                eco_title: "Modular Ecosystem", eco_desc: "Click on each module to discover more.",
+                eco_chillbox_desc: "Boundless Logistics. Your optimized shipping department.",
+                eco_chillbot_desc: "24/7 AI Receptionist. WhatsApp with advanced RAG.",
+                eco_chillstk_desc: "The Pulse of Your Inventory. Automatic materials sync.",
+                eco_chillcom_desc: "Commercial Accelerator. Email campaigns, newsletters, and sales tracking.",
+                eco_chillweb_desc: "Your Factory Online. Custom web landing pages optimized for conversion.",
+                eco_chillrh_desc: "24/7 Recruiting Assistant. Automates reception and evaluation of CVs.",
+                eco_chillred_desc: "Automatic content generation for social. Your factory never loses relevance.",
+                bottom_cta_title: "Automation is the", bottom_cta_highlight: "new standard.",
+                bottom_cta_btn: "Schedule Free Diagnosis", footer_rights: "All rights reserved by nexus0ps 2026.",
+                footer_desc: "Intelligent digitization for manufacturers who want to grow without losing control.",
+                footer_links: "Website Links", footer_legal: "Legal", footer_privacy: "Privacy Policy", footer_terms: "Terms and Conditions",
+                
+                bot_tag: "Advanced Conversational AI", bot_ti1: "Your 24/7 AI Receptionist for ", bot_ti2: "WhatsApp, Web and Telegram", bot_desc: "Serve your customers instantly, answer technical questions and free your team from repetitive tasks.",
+                bot_quote: "\"In manufacturing, every minute counts. Your customers need quick answers about tech specs or pricing. But your team is busy producing.\"",
+                bot_how: "How does it work?", 
+                bot_f1t: "Connect sources", bot_f1d: "PDFs, Excel or Docs. Processed via advanced RAG.",
+                bot_f2t: "Choose channels", bot_f2d: "WhatsApp, Telegram or Web Widget.",
+                bot_f3t: "24/7 Service", bot_f3d: "No waiting, no human errors.",
+                bot_f4t: "Continuous Learning", bot_f4d: "Total context memory.",
+                stk_tag: "Conversational Inventory Control", stk_ti1: "The Pulse of Your Inventory in ", stk_ti2: "Real Time", stk_desc: "Stop counting parts manually and start making decisions with precise data.",
+                stk_how: "The Challenge",
+                stk_c1t: "Lost notes", stk_c1d: "Sales at fairs that are never registered.",
+                stk_c2t: "Ghost stock", stk_c2d: "You think you have material, but it's already sold.",
+                stk_c3t: "Slow closings", stk_c3d: "Reconciling sales steals hours.",
+                stk_quote: "\"chillSTK is your 24/7 assistant. Your salespeople just talk, you see the results.\"",
+                stk_h2: "What it does for you",
+                stk_f1t: "Real-Time", stk_f1d: "Instant synchronization of every sale.",
+                stk_f2t: "Traceability", stk_f2d: "Total control by batches and expiration.",
+                stk_f3t: "BOM", stk_f3d: "Recipe and raw material management.",
+                stk_f4t: "Closings", stk_f4d: "Automatic daily cash closing.",
+                com_tag: "Commercial Accelerator", com_ti1: "Email campaigns, newsletters and ", com_ti2: "smart tracking", com_desc: "chillcom is your 24/7 commercial assistant. Automates from prospecting, integrated with inventory.",
+                com_how: "The Commercial Challenge",
+                com_c1t: "Leads go cold", com_c1d: "They prospect, but few close due to lack of consistency.",
+                com_c2t: "Irregular tracking", com_c2d: "Each salesperson uses their own method.",
+                com_c3t: "Slow proposals", com_c3d: "Manual quoting, copy-paste and errors.",
+                com_c4t: "Operational disconnect", com_c4d: "Sales doesn't know what's in stock when promising.",
+                com_quote: "\"The result: missed opportunities and endless sales cycles.\"",
+                com_h2: "What it does for you",
+                com_f1t: "Lead Gen AI", com_f1d: "Generate hyper-personalized emails without templates.",
+                com_f2t: "Warm-up & Tracking", com_f2d: "Automated newsletters with live open tracking.",
+                com_f3t: "AI Quoter", com_f3d: "Auto-fills Slides and saves them to Google Drive.",
+                web_tag: "Your Factory Online", web_ti1: "Custom landing pages, ", web_ti2: "ready in 24h", web_desc: "Made specifically for manufacturers who need to sell online without complications.",
+                web_how: "The Problem of not having a website",
+                web_c1t: "Digital Invisibility", web_c1d: "It's hard for new clients to find you.",
+                web_c2t: "Manual Burnout", web_c2d: "You share prices via WhatsApp one by one.",
+                web_h2: "What your Landing includes",
+                web_f1t: "Mobile Responsive", web_f1d: "Perfect vision because 90% browse on mobile.",
+                web_f2t: "Direct WhatsApp", web_f2d: "Integrated button in products for quick consultation.",
+                web_f3t: "Catalog Gallery", web_f3d: "Up to 12 beautifully presented photos.",
+                web_f4t: "Fast Setup", web_f4d: "Location and Google listing in 48 hrs.",
+                rh_tag: "24/7 Recruiting Assistant", rh_ti1: "Automate the validation of ", rh_ti2: "Candidates", rh_desc: "Everything in minutes, not weeks. A smart filter that only shows who complies.",
+                rh_how: "Examples in Manufacturing",
+                rh_c1t: "Metalworking Shop", rh_c1d: "Receives 30 apps. Filters top 5 with TIG cert.",
+                rh_c2t: "Furniture Factory", rh_c2d: "Filters if it detects keywords like 'lacquer'.",
+                rh_c3t: "Food Sector", rh_c3d: "Discards if no GMP history is detected.",
+                rh_h2: "What it does for you",
+                rh_f1t: "AI Extraction", rh_f1d: "Extracts data and skills from submitted PDFs.",
+                rh_f2t: "JD Validation", rh_f2d: "Compares profile crossing requirements and rates 1-10.",
+                rh_f3t: "Sheets Storage", rh_f3d: "All evaluated resumes ready in Google Sheets.",
+                rh_f4t: "Notification", rh_f4d: "Automatic WhatsApp status messages.",
+                red_tag: "AI Content Generation", red_ti1: "Your factory never stops being ", red_ti2: "relevant", red_desc: "chillRED is your 24/7 content assistant. Generates ready-to-post content on the fly.",
+                red_how: "The Social Media Challenge",
+                red_c1t: "Wasted Time", red_c1d: "Posting robs valuable hours from manufacturing.",
+                red_c2t: "Inconsistent Quality", red_c2d: "Poor copy on photos decrease traction.",
+                red_h2: "What it does for you",
+                red_f1t: "Active Research", red_f1d: "Gets real-time info from the web before posting.",
+                red_f2t: "Smart Copies", red_f2d: "Generates 4 different variants with CTAs.",
+                red_f3t: "Assisted Publishing", red_f3d: "Emails ready posts. Hit 'Approve' to publish."
+            }
+        };
+
+        function changeLanguage(lang) {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang][key]) el.innerText = translations[lang][key];
+            });
+            const bEs = document.getElementById('btn-es'), bEn = document.getElementById('btn-en');
+            if (lang === 'es') { 
+                bEs.className = "px-3 py-1 text-[10px] font-bold rounded-full transition-all bg-nexus-green text-nexus-black";
+                bEn.className = "px-3 py-1 text-[10px] font-bold rounded-full transition-all text-nexus-white/50";
+            } else {
+                bEn.className = "px-3 py-1 text-[10px] font-bold rounded-full transition-all bg-nexus-green text-nexus-black";
+                bEs.className = "px-3 py-1 text-[10px] font-bold rounded-full transition-all text-nexus-white/50";
+            }
+        }
+
+        // ROUTER SYSTEM
+        function handleRoute() {
+            const hash = window.location.hash;
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(p => p.classList.remove('active'));
+
+            if (hash === '#/chillbot') {
+                document.getElementById('page-chillbot').classList.add('active');
+            } else if (hash === '#/chillstk') {
+                document.getElementById('page-chillstk').classList.add('active');
+            } else if (hash === '#/chillcom') {
+                document.getElementById('page-chillcom').classList.add('active');
+            } else if (hash === '#/chillweb') {
+                document.getElementById('page-chillweb').classList.add('active');
+            } else if (hash === '#/chillrh') {
+                document.getElementById('page-chillrh').classList.add('active');
+            } else if (hash === '#/chillred') {
+                document.getElementById('page-chillred').classList.add('active');
+            } else if (hash === '#/privacidad') {
+                document.getElementById('page-privacidad').classList.add('active');
+            } else if (hash === '#/terminos') {
+                document.getElementById('page-terminos').classList.add('active');
+            } else {
+                document.getElementById('page-home').classList.add('active');
+            }
+            window.scrollTo(0, 0);
+            reveal(); // Trigger animations
+        }
+
+        window.addEventListener('hashchange', handleRoute);
+        window.addEventListener('load', handleRoute);
+    </script>
+
+    <!-- Base Scripts -->
+    <script>
+        window.addEventListener('load', () => { setTimeout(() => { document.getElementById('preloader').classList.add('fade-out'); }, 1000); });
+        lucide.createIcons();
+        function reveal() {
+            var reveals = document.querySelectorAll(".reveal:not(.active)");
+            reveals.forEach(r => {
+                if (r.getBoundingClientRect().top < window.innerHeight - 100) r.classList.add("active");
+            });
+        }
+        window.addEventListener("scroll", reveal);
+        const counters = document.querySelectorAll('.counter');
+        counters.forEach(counter => {
+            const observer = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting) {
+                    const target = +counter.getAttribute('data-target'), prefix = counter.getAttribute('data-prefix')||'', suffix = counter.getAttribute('data-suffix')||'';
+                    let current = 0;
+                    const step = target / 50;
+                    const interval = setInterval(() => {
+                        current += step;
+                        if (current >= target) { counter.innerText = prefix + target + suffix; clearInterval(interval); }
+                        else { counter.innerText = prefix + Math.floor(current) + suffix; }
+                    }, 20);
+                    observer.disconnect();
+                }
+            });
+            observer.observe(counter);
+        });
+    </script>
+</body>
+</html>
